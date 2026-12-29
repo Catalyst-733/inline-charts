@@ -1,0 +1,10 @@
+{
+  "id": "inline-charts",
+  "name": "Inline Charts",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Insert bar, line and pie charts from the right-click menu, right inside your sentences.",
+  "author": "Catalyst-733",
+  "authorUrl": "https://github.com/Catalyst-733",
+  "isDesktopOnly": false
+}

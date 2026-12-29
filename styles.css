@@ -1,0 +1,419 @@
+/* Everything is made from your theme's own accent colour, greys and corners. */
+
+/* ---------- Charts ---------- */
+
+.inline-charts {
+  position: relative;
+  max-width: 100%;
+}
+.inline-charts.is-editable {
+  cursor: pointer;
+}
+.inline-charts-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.inline-charts-fill {
+  fill: var(--interactive-accent);
+}
+.inline-charts-fill.is-quiet {
+  fill-opacity: 0.45;
+}
+.inline-charts-line {
+  fill: none;
+  stroke: var(--interactive-accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Small, in a sentence: sized by the text around it */
+.inline-charts.is-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0 0.45em;
+  border-radius: var(--radius-s);
+  background-color: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+  color: var(--text-accent);
+  font-size: 0.86em;
+  font-weight: var(--font-medium);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  white-space: nowrap;
+  vertical-align: baseline;
+}
+.inline-charts.is-small > svg {
+  flex-shrink: 1;
+  width: auto;
+  min-width: 0;
+  height: 1em;
+}
+/* Lines the chart up with the words by its number, not by its drawing. */
+.is-small > .inline-charts-number {
+  align-self: baseline;
+}
+
+/* Big, on its own line */
+.inline-charts.is-big,
+.inline-charts-editor {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 14px 18px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background-color: var(--background-secondary);
+  color: var(--text-normal);
+  font-family: var(--font-interface);
+  font-size: var(--font-ui-medium);
+  line-height: 1.4;
+  text-indent: 0;
+  white-space: normal;
+  /* The areas you point at reach past the ends of a line chart. */
+  overflow: clip;
+}
+.inline-charts.is-big {
+  display: inline-block;
+  vertical-align: top;
+}
+.inline-charts.is-big.is-editable:hover {
+  border-color: var(--background-modifier-border-hover);
+}
+
+/* Rows, like the properties of a note */
+.inline-charts-table {
+  display: grid;
+  grid-template-columns: fit-content(35%) minmax(40px, 1fr) auto;
+  align-items: center;
+  gap: 7px 18px;
+}
+.inline-charts-table-row {
+  display: contents;
+}
+.inline-charts-name {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inline-charts-value,
+.inline-charts-amount {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  white-space: nowrap;
+}
+.is-top > .inline-charts-value {
+  color: var(--text-accent);
+  font-weight: var(--font-semibold);
+}
+.inline-charts-table.is-unnamed {
+  grid-template-columns: minmax(40px, 1fr) auto;
+}
+.is-unnamed .inline-charts-name {
+  display: none;
+}
+.inline-charts-track {
+  position: relative;
+  height: 10px;
+  border-radius: 3px;
+  background-color: color-mix(in srgb, var(--text-normal) 7%, transparent);
+}
+.inline-charts-track-fill {
+  position: absolute;
+  inset-block: 0;
+  min-width: 2px;
+  border-radius: 3px;
+  background-color: var(--interactive-accent);
+  opacity: 0.5;
+}
+.is-top > .inline-charts-track > .inline-charts-track-fill {
+  opacity: 1;
+}
+
+/* Line */
+.inline-charts-plot {
+  display: block;
+  position: relative;
+  height: 110px;
+  margin: 18px 6px 0;
+}
+.inline-charts-plot > svg {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+/* The drawing is stretched to fit, its lines are not. */
+.inline-charts-plot path {
+  vector-effect: non-scaling-stroke;
+}
+.inline-charts-area {
+  fill: var(--interactive-accent);
+  fill-opacity: 0.14;
+}
+.inline-charts-axis {
+  fill: none;
+  stroke: var(--background-modifier-border-hover);
+}
+.inline-charts-point {
+  position: absolute;
+  inset-block: -18px 0;
+  transform: translateX(-50%);
+}
+.inline-charts-dot,
+.inline-charts-point-value {
+  position: absolute;
+  left: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+.inline-charts-point > * {
+  margin-top: 18px;
+}
+.inline-charts-dot {
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--background-secondary);
+  border-radius: 50%;
+  background-color: var(--interactive-accent);
+}
+.inline-charts-point-value {
+  margin-top: 4px;
+  font-size: var(--font-ui-small);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-semibold);
+  white-space: nowrap;
+}
+.inline-charts-point.is-top > .inline-charts-dot,
+.inline-charts-point:hover > * {
+  opacity: 1;
+}
+.inline-charts-names {
+  display: block;
+  position: relative;
+  height: 1.5em;
+  margin: 6px 6px 0;
+  font-size: var(--font-ui-small);
+}
+.inline-charts-names > .inline-charts-name {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.inline-charts-names > .inline-charts-name:first-child {
+  margin-left: -6px;
+  transform: none;
+}
+.inline-charts-names > .inline-charts-name.is-last {
+  margin-left: 6px;
+  transform: translateX(-100%);
+}
+.inline-charts-summary {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 4px 18px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--background-modifier-border);
+}
+.inline-charts-summary > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+}
+
+/* Pie: one bar, split into its shares */
+.inline-charts-split {
+  display: flex;
+  gap: 3px;
+}
+.inline-charts-part {
+  flex: 0 1 0;
+  min-width: 2px;
+  height: 16px;
+  border-radius: 3px;
+  background-color: var(--interactive-accent);
+}
+.inline-charts-split + .inline-charts-table {
+  grid-template-columns: 10px minmax(0, 1fr) auto auto;
+  gap: 6px 12px;
+  margin-top: 14px;
+}
+.inline-charts-table-row > .inline-charts-part {
+  height: 10px;
+}
+.is-pie .inline-charts-name {
+  color: var(--text-normal);
+}
+.inline-charts-amount {
+  color: var(--text-muted);
+}
+
+/* The card that opens over a small chart */
+.inline-charts-card {
+  position: fixed;
+  z-index: var(--layer-tooltip);
+  width: min(400px, calc(100vw - 16px));
+  border-radius: var(--radius-m);
+  box-shadow: var(--shadow-l);
+  pointer-events: none;
+  animation: inline-charts-open 140ms ease-out;
+}
+.inline-charts-card > .inline-charts {
+  display: block;
+}
+@keyframes inline-charts-open {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inline-charts-card {
+    animation: none;
+  }
+}
+@media print {
+  .inline-charts,
+  .inline-charts * {
+    print-color-adjust: exact;
+  }
+}
+
+/* ---------- Editing in the note ---------- */
+
+.inline-charts-place {
+  padding-block: 10px 6px;
+}
+.inline-charts-place.is-alone {
+  display: inline-block;
+  width: 100%;
+  padding-block: 0;
+  vertical-align: top;
+}
+.inline-charts-editor {
+  padding: 10px;
+}
+.inline-charts-drawing {
+  padding: 4px 8px 10px;
+}
+.inline-charts-drawing:empty {
+  display: none;
+}
+.is-sample {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+.inline-charts-preview.is-sample .inline-charts-number {
+  display: none;
+}
+.inline-charts-row {
+  display: grid;
+  grid-template-columns: 18px minmax(70px, 150px) 84px minmax(40px, 1fr) 26px;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding-inline: 4px;
+  border-radius: var(--radius-s);
+}
+[data-kind='line'] .inline-charts-row {
+  grid-template-columns: 18px minmax(70px, 1fr) 120px 26px;
+}
+.inline-charts-row:hover,
+.inline-charts-row.is-dragged {
+  background-color: var(--background-modifier-hover);
+}
+.inline-charts-row:focus-within {
+  box-shadow: inset 0 0 0 1.5px var(--interactive-accent);
+}
+.inline-charts-editor .inline-charts-row > input[type='text'] {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-family: inherit;
+  font-size: inherit;
+}
+.inline-charts-editor .inline-charts-row > input.inline-charts-value-input {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-semibold);
+}
+.inline-charts-editor .inline-charts-row.is-top > input.inline-charts-value-input {
+  color: var(--text-accent);
+}
+.inline-charts-editor .inline-charts-row > input::placeholder {
+  color: var(--text-faint);
+  font-weight: var(--font-normal);
+}
+.inline-charts-grip {
+  display: inline-flex;
+  justify-content: center;
+  color: var(--text-faint);
+  cursor: grab;
+  touch-action: none;
+}
+.inline-charts-grip:active {
+  cursor: grabbing;
+}
+.inline-charts-remove {
+  opacity: 0;
+}
+.inline-charts-row:is(:hover, :focus-within) > .inline-charts-remove {
+  opacity: 1;
+}
+@media (hover: none) {
+  .inline-charts-remove {
+    opacity: 1;
+  }
+}
+.inline-charts-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.inline-charts-footer > button {
+  height: 30px;
+}
+button.inline-charts-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px 0 5px;
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--text-muted);
+}
+button.inline-charts-add:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+.inline-charts-add > span {
+  display: inline-flex;
+}
+.inline-charts-problem {
+  flex: 1;
+  color: var(--text-error);
+  font-size: var(--font-ui-small);
+  text-align: end;
+}
+.inline-charts-kinds {
+  display: flex;
+  gap: 2px;
+}
+.inline-charts-kinds > .clickable-icon[aria-pressed='true'] {
+  background-color: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+  color: var(--text-accent);
+}
