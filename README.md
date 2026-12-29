@@ -1,11 +1,8 @@
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="showcase/header-dark.png">
-  <img src="showcase/header-light.png" alt="I slept better (a small line chart, 7.8) once I stopped working late, trained more often (a small bar chart, 4), and rent took half my spending (a small split bar, 49%).">
-</picture>
-
 # Inline Charts
 
 Show the numbers behind a sentence, inside the sentence. Inline Charts adds small bar, line and pie charts to your [Obsidian](https://obsidian.md) notes.
+
+![Writing a December update in Obsidian: typing a line chart into a sentence, adding a bar chart from the right-click menu, pointing at a small chart to see it big, typing a chart on its own line, clicking it to turn it into a pie, then switching to a light theme.](showcase/showcase.gif)
 
 "I slept better once I stopped working late" is only a feeling, until the chart next to it shows 5.1 hours a night in week 1 and 7.8 in week 4. That is what this plugin is for: monthly reviews, project updates, study logs, any note where you make a claim and have the numbers.
 
