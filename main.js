@@ -8,6 +8,8 @@ const { syntaxTree } = require('@codemirror/language');
 /*
  * A chart is a piece of inline code, so notes stay readable without the plugin:
  *   `bar: 3 5 8`    `line: Jan 3, Feb 5, Mar 8`    `pie: Rent 35, Other 65`
+ * Bars and lines start at 0, unless the text says otherwise:
+ *   `line: Mon 71.4, Tue 70.6, min: 68, max: 75`    `line: Mon 71.4, Tue 70.6, min: auto`
  */
 
 const KINDS = {
@@ -43,22 +45,34 @@ function problemWith(kind, rows) {
   return rows.some((row) => row.value > 0) ? '' : 'At least one number must be above 0.';
 }
 
+const IS_LIMIT = /^\s*(min|max):/i;
+
+/** Where the axis starts or ends: a number, or undefined when there is no such setting or it makes no sense. The start can also be 'auto'. */
+function readLimit(name, items) {
+  const item = items.find((other) => IS_LIMIT.exec(other)?.[1].toLowerCase() === name);
+  const text = item ? item.replace(IS_LIMIT, '').trim().toLowerCase() : '';
+  return name === 'min' && text === 'auto' ? text : readNumber(text) ?? undefined;
+}
+
 /** Read a chart from text such as "bar: Jan 3, Feb 5". Returns null for any other text. */
 function parseChart(text) {
   const match = /^\s*(bar|line|pie):\s*(.+?)\s*$/i.exec(text);
   if (!match) return null;
   const kind = match[1].toLowerCase();
+  const items = match[2].split(',');
+  const [min, max] = [readLimit('min', items), readLimit('max', items)];
+  const values = items.filter((item) => !IS_LIMIT.test(item)).join(',').trim();
   let rows;
-  if (match[2].includes(',')) {
-    const parts = match[2].split(',').map((part) => LABEL_AND_NUMBER.exec(part.trim()));
+  if (values.includes(',')) {
+    const parts = values.split(',').map((part) => LABEL_AND_NUMBER.exec(part.trim()));
     if (parts.some((part) => !part)) return null;
     rows = parts.map((part) => ({ label: part[1] || '', value: Number(part[2]) }));
   } else {
-    const parts = match[2].split(/\s+/);
+    const parts = values.split(/\s+/);
     if (parts.some((part) => !ONLY_NUMBER.test(part))) return null;
     rows = parts.map((part) => ({ label: '', value: Number(part) }));
   }
-  return problemWith(kind, rows) ? null : { kind, rows };
+  return problemWith(kind, rows) ? null : { kind, rows, min, max };
 }
 
 /** Accept "1 200", "3,5" and "1,200" the way people type them. Returns null when it isn't a number. */
@@ -70,7 +84,7 @@ function readNumber(text) {
 }
 
 /** Turn the typed rows into { text } or { problem }. Empty rows are skipped. */
-function buildChart(kind, typed) {
+function buildChart(kind, typed, min, max) {
   const rows = [];
   for (const row of typed) {
     const label = row.label.replace(/[`,\s]+/g, ' ').trim();
@@ -88,7 +102,8 @@ function buildChart(kind, typed) {
   const text = rows.some((row) => row.label)
     ? rows.map((row) => `${row.label} ${plain(row.value)}`.trim()).join(', ')
     : rows.map((row) => plain(row.value)).join(' ');
-  return { text: `${kind}: ${text}` };
+  const limit = (name, value) => (value === undefined ? '' : `, ${name}: ${value === 'auto' ? value : plain(value)}`);
+  return { text: `${kind}: ${text}${limit('min', min)}${limit('max', max)}` };
 }
 
 /* ---------- Drawing ---------- */
@@ -98,8 +113,10 @@ const show = (value) => value.toLocaleString(undefined, { maximumFractionDigits:
 const percent = (value, total) => `${Math.round((value / total) * 100)}%`;
 const sumOf = (rows) => rows.reduce((sum, row) => sum + row.value, 0);
 
-function describe({ kind, rows }) {
-  return `${KINDS[kind].longTitle}: ${rows.map((row) => `${row.label} ${show(row.value)}`.trim()).join(', ')}`;
+function describe({ kind, rows, min, max }) {
+  const { low } = rangeOf(rows, min, max);
+  const start = kind !== 'pie' && min !== undefined && low ? `, starting at ${show(low)}` : '';
+  return `${KINDS[kind].longTitle}: ${rows.map((row) => `${row.label} ${show(row.value)}`.trim()).join(', ')}${start}`;
 }
 
 function addEl(parent, tag, cls, text) {
@@ -120,12 +137,20 @@ function addShape(parent, tag, attributes = {}) {
 const addSvg = (parent, width, height, attributes) =>
   addShape(parent, 'svg', { width, height, viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true', ...attributes });
 
-/** Every chart starts from 0, so sizes can be compared honestly. */
-function rangeOf(rows) {
+/**
+ * Every chart starts from 0, so sizes can be compared honestly, unless `min` moves the start. `min` and `max` never cut off a value.
+ * Auto goes from the lowest value to the highest. When they are all equal there is nothing to fit, so it starts from 0.
+ */
+function rangeOf(rows, min = 0, max) {
   const values = rows.map((row) => row.value);
-  const [low, high] = [Math.min(0, ...values), Math.max(0, ...values)];
+  const fits = min === 'auto' && values.some((value) => value !== values[0]);
+  const start = fits ? Infinity : min === 'auto' || !values.length ? 0 : min;
+  const [low, high] = [Math.min(start, ...values), Math.max(max ?? (fits ? -Infinity : 0), ...values)];
   return { low, high: high === low ? low + 1 : high };
 }
+
+/** Bars and areas grow from 0, or from the end of the axis that is closest to it. */
+const baseOf = ({ low, high }) => Math.min(high, Math.max(0, low));
 
 /** Draw a chart. Small ones sit in a sentence, big ones are a block on a line of their own. */
 function drawChart(doc, chart, big) {
@@ -133,25 +158,27 @@ function drawChart(doc, chart, big) {
   box.className = `inline-charts is-${chart.kind} ${big ? 'is-big' : 'is-small'}`;
   addEl(box, 'span', 'inline-charts-text', describe(chart));
   if (!big) drawChip(box, chart);
-  else if (chart.kind === 'bar') drawBars(box, chart.rows);
+  else if (chart.kind === 'bar') drawBars(box, chart.rows, chart.min, chart.max);
   else if (chart.kind === 'pie') drawShares(box, chart.rows);
   else {
-    drawPlot(box, chart.rows);
+    drawPlot(box, chart.rows, chart.min, chart.max);
     drawSummary(box, chart.rows);
   }
   return box;
 }
 
 /** A tiny drawing and one number: the last one, or the first share of a pie. */
-function drawChip(box, { kind, rows }) {
-  const { low, high } = rangeOf(rows);
+function drawChip(box, { kind, rows, min, max }) {
+  const range = rangeOf(rows, min, max);
+  const { low, high } = range;
+  const base = baseOf(range);
   const y = (value) => 1 + ((high - value) / (high - low)) * 12;
   const last = rows[rows.length - 1];
   if (kind === 'bar') {
     const svg = addSvg(box, rows.length * 7 - 2, 14);
     rows.forEach((row, i) => {
-      const top = Math.min(y(row.value), y(0) - (row.value < 0 ? 0 : 1.5));
-      const height = Math.max(Math.abs(y(row.value) - y(0)), 1.5);
+      const top = Math.min(y(row.value), y(base) - (row.value < 0 ? 0 : 1.5));
+      const height = Math.max(Math.abs(y(row.value) - y(base)), 1.5);
       addShape(svg, 'rect', { x: i * 7, y: top, width: 5, height, rx: 1, class: `inline-charts-fill${row === last ? '' : ' is-quiet'}` });
     });
   } else if (kind === 'line') {
@@ -170,18 +197,20 @@ function drawChip(box, { kind, rows }) {
 }
 
 /** The part of the track that a value covers, in percent. Numbers below 0 go left from the 0 line. */
-function setTrack(fill, value, { low, high }) {
+function setTrack(fill, value, range) {
+  const { low, high } = range;
+  const base = baseOf(range);
   const at = (number) => ((number - low) / (high - low)) * 100;
-  fill.style.left = `${Math.min(at(0), at(value))}%`;
-  fill.style.width = `${Math.abs(at(value) - at(0))}%`;
+  fill.style.left = `${Math.min(at(base), at(value))}%`;
+  fill.style.width = `${Math.abs(at(value) - at(base))}%`;
 }
 
 function addTrack(parent) {
   return addEl(addEl(parent, 'span', 'inline-charts-track'), 'span', 'inline-charts-track-fill');
 }
 
-function drawBars(box, rows) {
-  const range = rangeOf(rows);
+function drawBars(box, rows, min, max) {
+  const range = rangeOf(rows, min, max);
   const top = Math.max(...rows.map((row) => row.value));
   const table = addEl(box, 'span', `inline-charts-table${rows.some((row) => row.label) ? '' : ' is-unnamed'}`);
   for (const row of rows) {
@@ -193,16 +222,18 @@ function drawBars(box, rows) {
 }
 
 /** The line itself. It stretches to the width of the note, so everything is placed in percent. */
-function drawPlot(box, rows) {
-  const { low, high } = rangeOf(rows);
+function drawPlot(box, rows, min, max) {
+  const range = rangeOf(rows, min, max);
+  const { low, high } = range;
+  const base = baseOf(range);
   const step = 100 / (rows.length - 1);
   const y = (value) => ((high - value) / (high - low)) * 100;
   const top = rows.findIndex((row) => row.value === Math.max(...rows.map((other) => other.value)));
   const plot = addEl(box, 'span', 'inline-charts-plot');
   const svg = addSvg(plot, 100, 100, { preserveAspectRatio: 'none' });
   const path = `M${rows.map((row, i) => `${i * step} ${y(row.value)}`).join('L')}`;
-  addShape(svg, 'path', { d: `${path}L100 ${y(0)}L0 ${y(0)}Z`, class: 'inline-charts-area' });
-  addShape(svg, 'path', { d: `M0 ${y(0)}H100`, class: 'inline-charts-axis' });
+  addShape(svg, 'path', { d: `${path}L100 ${y(base)}L0 ${y(base)}Z`, class: 'inline-charts-area' });
+  addShape(svg, 'path', { d: `M0 ${y(base)}H100`, class: 'inline-charts-axis' });
   addShape(svg, 'path', { d: path, class: 'inline-charts-line' });
 
   const every = Math.ceil(rows.length / 8);
@@ -497,7 +528,8 @@ class ChartEditor {
   constructor(view, chart, from, to) {
     const old = view.state.sliceDoc(from, to);
     const alone = isAloneAt(view.state, from, to);
-    Object.assign(this, { view, kind: chart.kind, at: from, old });
+    Object.assign(this, { view, kind: chart.kind, auto: chart.min === 'auto', at: from, old });
+    this.limits = { min: this.auto ? '' : String(chart.min ?? ''), max: String(chart.max ?? '') };
     this.typed = chart.rows.map((row) => ({ label: row.label, value: String(row.value) }));
     while (this.typed.length < 3 && !old) this.typed.push({ label: '', value: '' });
 
@@ -515,6 +547,7 @@ class ChartEditor {
     this.addButtonTo(footer, 'inline-charts-add', 'plus', 'Add row', () => this.addRow());
     this.problemEl = addEl(footer, 'div', 'inline-charts-problem');
     this.problemEl.ariaLive = 'polite';
+    this.addLimits(footer);
     const kinds = addEl(footer, 'div', 'inline-charts-kinds');
     this.kindButtons = Object.entries(KINDS).map(([kind, { title }]) => {
       const button = this.addButtonTo(kinds, 'clickable-icon', iconId(kind), null, () => {
@@ -527,6 +560,34 @@ class ChartEditor {
     });
     this.addButtonTo(footer, 'mod-cta', null, 'Done', () => this.finish());
     this.drawRows();
+  }
+
+  /** A small box to choose where the axis starts and ends. Auto and empty fields show what the chart uses by itself. */
+  addLimits(footer) {
+    const box = addEl(footer, 'div', 'inline-charts-limits');
+    this.autoButton = this.addButtonTo(box, 'inline-charts-auto', null, 'Auto', () => {
+      this.auto = !this.auto;
+      for (const name of ['min', 'max']) this.limitEls[name].value = this.limits[name] = '';
+      this.refresh();
+    });
+    this.autoButton.ariaLabel = 'Fit the axis to the numbers';
+    this.limitEls = {};
+    for (const [name, title] of [['min', 'Min'], ['max', 'Max']]) {
+      const input = addEl(addEl(box, 'label', '', title), 'input');
+      Object.assign(input, { type: 'text', inputMode: 'decimal', value: this.limits[name] });
+      input.addEventListener('input', () => {
+        this.limits[name] = input.value;
+        if (name === 'min') this.auto = false;
+        this.refresh();
+      });
+      this.limitEls[name] = input;
+    }
+  }
+
+  /** The limits to use. A field that is empty or isn't a number counts as not set. */
+  readLimits() {
+    const [min, max] = ['min', 'max'].map((name) => readNumber(this.limits[name]) ?? undefined);
+    return [this.auto ? 'auto' : min, max];
   }
 
   addButtonTo(parent, cls, icon, text, onClick) {
@@ -574,10 +635,11 @@ class ChartEditor {
   /** Redraw everything except the inputs. Rows that are still being typed are left out, so nothing goes blank halfway. */
   refresh() {
     const { kind, typed, parts } = this;
+    const limits = this.readLimits();
     const doc = this.el.ownerDocument;
     this.problemEl.textContent = '';
     const ready = typed.filter((row) => readNumber(row.value) !== null);
-    const { text } = buildChart(kind, ready);
+    const { text } = buildChart(kind, ready, ...limits);
     const chart = parseChart(text || SAMPLES[kind]);
 
     const [before, after] = this.spaces();
@@ -585,11 +647,11 @@ class ChartEditor {
     this.previewEl.className = `inline-charts-preview${text ? '' : ' is-sample'}`;
     this.drawingEl.replaceChildren();
     this.drawingEl.classList.toggle('is-sample', !text);
-    if (kind === 'line') drawPlot(this.drawingEl, chart.rows);
+    if (kind === 'line') drawPlot(this.drawingEl, chart.rows, chart.min, chart.max);
     if (kind === 'pie') drawSplit(this.drawingEl, slicesOf(chart.rows));
 
     const numbers = ready.map((row) => ({ value: readNumber(row.value) }));
-    const range = rangeOf(numbers);
+    const range = rangeOf(numbers, ...limits);
     const top = Math.max(...numbers.map((row) => row.value));
     const total = kind === 'pie' && text ? sumOf(numbers) : 0;
     typed.forEach((row) => {
@@ -602,6 +664,9 @@ class ChartEditor {
       }
       if (share) share.textContent = total && value !== null ? percent(value, total) : '';
     });
+    this.autoButton.ariaPressed = String(this.auto);
+    this.limitEls.min.placeholder = numbers.length ? show(range.low) : '';
+    this.limitEls.max.placeholder = numbers.length ? show(range.high) : '';
   }
 
   onKey(event) {
@@ -612,6 +677,9 @@ class ChartEditor {
       done();
       this.close();
     } else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+      done();
+      this.finish();
+    } else if (event.key === 'Enter' && Object.values(this.limitEls).includes(event.target)) {
       done();
       this.finish();
     } else if (row && event.target.tagName === 'INPUT') {
@@ -692,7 +760,8 @@ class ChartEditor {
   /** Save and close. Returns the change made to the note, or null when something still has to be fixed. */
   finish() {
     if (!this.old && this.typed.every((row) => !row.label.trim() && !row.value.trim())) return this.close();
-    const { text, problem } = buildChart(this.kind, this.typed);
+    const wrong = this.kind !== 'pie' && Object.values(this.limits).find((limit) => limit.trim() && readNumber(limit) === null);
+    const { text, problem } = wrong ? { problem: `“${wrong.trim()}” isn’t a number.` } : buildChart(this.kind, this.typed, ...this.readLimits());
     if (problem) {
       this.problemEl.textContent = problem;
       return null;

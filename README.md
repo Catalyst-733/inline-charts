@@ -29,9 +29,24 @@ A chart is a short piece of inline code, so your notes stay readable without the
 
 Names are optional: `` `bar: 3 5 8` `` works too.
 
+### Choose where the axis starts and ends
+
+Bars and lines start at 0. When your numbers are close together, like body weight, every point then looks the same. Click the chart and use the small box at the bottom:
+
+- **Auto** goes from your lowest value to your highest, and follows your numbers when they change.
+- **Min** and **Max** set the start and the end yourself. If a value is outside them, the axis stretches to fit it.
+
+The choice is saved in the text, so you can also type it:
+
+| Type this | The axis |
+| --- | --- |
+| `` `line: Mon 71.4, Tue 71.1, Wed 70.6, min: auto` `` | Goes from 70.6 to 71.4 |
+| `` `line: Mon 71.4, Tue 71.1, Wed 70.6, min: 68, max: 75` `` | Goes from 68 to 75 |
+
 ## Good to know
 
-- Bars and lines always include 0, so sizes can be compared fairly.
+- Bars and lines start at 0 unless you choose otherwise, so sizes can be compared fairly.
+- `min:` and `max:` do nothing on a pie, and are ignored if they aren't numbers.
 - A pie shows up to eight shares. With more, the last ones are added up as "Other".
 - Colours come from your theme's accent colour, in light and dark mode.
 - Obsidian turns its Insert menu off inside table cells. Use the command palette there.

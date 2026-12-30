@@ -163,8 +163,14 @@
 }
 .inline-charts-point {
   position: absolute;
-  inset-block: -18px 0;
+  inset-block: 0;
   transform: translateX(-50%);
+}
+/* The room for the number above the line reacts to the pointer too. */
+.inline-charts-point::before {
+  content: '';
+  position: absolute;
+  inset: -18px 0 0;
 }
 .inline-charts-dot,
 .inline-charts-point-value {
@@ -174,9 +180,6 @@
   pointer-events: none;
   transform: translate(-50%, -50%);
 }
-.inline-charts-point > * {
-  margin-top: 18px;
-}
 .inline-charts-dot {
   width: 11px;
   height: 11px;
@@ -185,7 +188,7 @@
   background-color: var(--interactive-accent);
 }
 .inline-charts-point-value {
-  margin-top: 4px;
+  margin-top: -14px;
   font-size: var(--font-ui-small);
   font-variant-numeric: tabular-nums;
   font-weight: var(--font-semibold);
@@ -387,6 +390,9 @@
 .inline-charts-footer > button {
   height: 30px;
 }
+.inline-charts-footer > .mod-cta {
+  margin-inline-start: auto;
+}
 button.inline-charts-add {
   display: inline-flex;
   align-items: center;
@@ -408,6 +414,64 @@ button.inline-charts-add:hover {
   color: var(--text-error);
   font-size: var(--font-ui-small);
   text-align: end;
+}
+.inline-charts-limits {
+  display: flex;
+  height: 28px;
+  border: 1px solid var(--background-modifier-border-hover);
+  border-radius: var(--radius-s);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+.inline-charts-limits:focus-within {
+  border-color: var(--interactive-accent);
+}
+[data-kind='pie'] .inline-charts-limits {
+  display: none;
+}
+.inline-charts-limits > button.inline-charts-auto {
+  height: 100%;
+  padding: 0 9px;
+  border-radius: 3px 0 0 3px;
+  background-color: transparent;
+  box-shadow: none;
+  color: inherit;
+  font-size: inherit;
+}
+.inline-charts-limits > button.inline-charts-auto:hover {
+  background-color: var(--background-modifier-hover);
+}
+.inline-charts-limits > button.inline-charts-auto[aria-pressed='true'] {
+  background-color: color-mix(in srgb, var(--interactive-accent) 14%, transparent);
+  color: var(--text-accent);
+}
+.inline-charts-limits > label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-inline: 8px 4px;
+  border-inline-start: 1px solid var(--background-modifier-border-hover);
+}
+.inline-charts-limits input[type='text'] {
+  field-sizing: content;
+  width: auto;
+  min-width: 34px;
+  max-width: 76px;
+  height: 100%;
+  padding: 0 4px 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text-normal);
+  font-family: inherit;
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+}
+.inline-charts-limits input::placeholder {
+  color: var(--text-faint);
+}
+.inline-charts-auto[aria-pressed='true'] ~ label > input::placeholder {
+  color: var(--text-normal);
 }
 .inline-charts-kinds {
   display: flex;
