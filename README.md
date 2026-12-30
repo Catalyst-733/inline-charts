@@ -12,6 +12,14 @@ Show the numbers behind a sentence, inside the sentence. Inline Charts adds smal
 2. Click **Browse** and search for **Inline Charts**.
 3. Click **Install**, then **Enable**.
 
+### Or install it from a zip
+
+1. Download **[inline-charts.zip](https://github.com/Catalyst-733/inline-charts/releases/latest/download/inline-charts.zip)** and copy it.
+2. In Obsidian, open **Settings → Community plugins**. If they are off, turn them on there.
+3. Click the folder icon next to **Installed plugins**, and paste the zip in the folder that opens.
+4. Right-click the zip, choose **Extract All**, then **Extract**. On a Mac, double-click it instead.
+5. Back in Obsidian, click the reload icon, then turn on **Inline Charts**.
+
 ## Type a chart by hand
 
 A chart is a short piece of inline code, so your notes stay readable without the plugin.
